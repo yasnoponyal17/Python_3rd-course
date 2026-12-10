@@ -1,5 +1,4 @@
 import sys
-import re
 import requests
 from importlib.abc import PathEntryFinder, Loader
 from importlib.util import spec_from_loader
@@ -46,7 +45,8 @@ class URLFinder(PathEntryFinder):
                 return spec
 
         except requests.RequestException:
-            pass
+            print(f"Ошибка: хост {self.url} недоступен ({e})")
+            return None
 
         mod_url = f"{self.url}/{name}.py"
 
@@ -61,7 +61,8 @@ class URLFinder(PathEntryFinder):
                 )
 
         except requests.RequestException:
-            pass
+            print(f"Ошибка: хост {self.url} недоступен ({e})")
+            return None
 
         return None
 
