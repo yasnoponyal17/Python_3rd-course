@@ -1,0 +1,17 @@
+# Виртуальные окружения
+venv/
+.venv/
+
+# Кэш Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Артефакты сборки пакетов
+build/
+dist/
+*.egg-info/
+
+# Файлы IDE
+.vscode/
+.idea/
