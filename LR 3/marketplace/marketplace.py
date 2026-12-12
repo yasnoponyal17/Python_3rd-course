@@ -1,7 +1,9 @@
+"""Marketplace: веб-приложение на FastAPI, получает рекомендации по gRPC."""
 import html
 import os
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
+
 import grpc
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
@@ -16,11 +18,14 @@ CategoryName = Literal["mystery", "science_fiction", "self_help"]
 CATEGORIES = {
     "mystery": BookCategory.BOOK_CATEGORY_MYSTERY,
     "science_fiction": BookCategory.BOOK_CATEGORY_SCIENCE_FICTION,
+    "self_help": BookCategory.BOOK_CATEGORY_SELF_HELP,
 }
+
 
 class BookOut(BaseModel):
     id: int
     title: str
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,11 +34,22 @@ async def lifespan(app: FastAPI):
     yield
     await channel.close()
 
-app = FastAPI(title="Marketplace", lifespan=lifespan)
 
-async def fetch_recommendations(stub, user_id, category, max_results, exclude_ids=None):
+app = FastAPI(title="Marketplace", version="1.0.0", lifespan=lifespan)
+
+
+async def fetch_recommendations(
+    stub: RecommendationsStub,
+    user_id: int,
+    category: CategoryName,
+    max_results: int,
+    exclude_ids: list[int] | None = None,
+) -> list[BookOut]:
     request = RecommendationRequest(
-        user_id=user_id, category=CATEGORIES[category], max_results=max_results, exclude_ids=exclude_ids or []
+        user_id=user_id,
+        category=CATEGORIES[category],
+        max_results=max_results,
+        exclude_ids=exclude_ids or [],
     )
     try:
         response = await stub.Recommend(request, timeout=2.0)
@@ -43,15 +59,40 @@ async def fetch_recommendations(stub, user_id, category, max_results, exclude_id
         raise HTTPException(status_code=503, detail="Recommendations service is unavailable") from error
     return [BookOut(id=book.id, title=book.title) for book in response.recommendations]
 
-@app.get("/api/v1/recommendations")
-async def get_recommendations(
-    request: Request, user_id: int, category: CategoryName = "mystery", max_results: Annotated[int, Query(ge=1, le=10)] = 3
-):
-    return await fetch_recommendations(request.app.state.recommendations, user_id, category, max_results)
 
-# Задание 5
+@app.get("/api/v1/recommendations", tags=["recommendations"])
+async def get_recommendations(
+    request: Request,
+    user_id: int,
+    category: CategoryName = "mystery",
+    max_results: Annotated[int, Query(ge=1, le=10)] = 3,
+    exclude_ids: Annotated[list[int] | None, Query()] = None,
+) -> list[BookOut]:
+    """Рекомендации книг выбранной категории."""
+    return await fetch_recommendations(
+        request.app.state.recommendations, user_id, category, max_results, exclude_ids
+    )
+
+
+# Задание 5: выбор категории на главной странице
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-async def homepage(request: Request, category: CategoryName = "mystery"):
-    books = await fetch_recommendations(request.app.state.recommendations, user_id=1, category=category, max_results=3)
+async def homepage(request: Request, category: CategoryName = "mystery") -> str:
+    books = await fetch_recommendations(
+        request.app.state.recommendations, user_id=1, category=category, max_results=3
+    )
+    title_category = category.replace("_", " ").capitalize()
     items = "\n".join(f"      <li>{html.escape(book.title)}</li>" for book in books)
-    return f"""<!doctype html><html><head><title>Online Books For You</title></head><body><h1>{category.capitalize()} books you may like</h1><ul>{items}</ul></body></html>"""
+    return f"""<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Online Books For You</title>
+  </head>
+  <body>
+    <h1>{title_category} books you may like</h1>
+    <ul>
+{items}
+    </ul>
+  </body>
+</html>
+"""
