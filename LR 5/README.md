@@ -50,18 +50,14 @@
 ```text
 .
 ├── docker-compose.yml       # Описание сети и 5 контейнеров
+├── Dockerfile               # Общий образ для Python-микросервисов
+├── requirements.txt         # Общие зависимости (FastAPI, Uvicorn)
 ├── auth/                    # Сервис проверки API-ключей
-│   ├── Dockerfile
-│   ├── main.py
-│   └── requirements.txt
+│   └── main.py
 ├── matches/                 # Сервис матчей и таблицы (2 реплики)
-│   ├── Dockerfile
-│   ├── main.py
-│   └── requirements.txt
+│   └── main.py
 ├── stats/                   # Сервис статистики с симуляцией задержки
-│   ├── Dockerfile
-│   ├── main.py
-│   └── requirements.txt
+│   └── main.py
 └── gateway/
     ├── nginx.conf           # Конфигурация API Gateway
     ├── njs/
