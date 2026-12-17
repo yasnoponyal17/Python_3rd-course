@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MatchCenter — Nginx API Gateway</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+    <div class="wrap">
+        <header class="head">
+            <div>
+                <h1>Nginx API Gateway</h1>
+                <!-- <p class="sub">Точка входа :8080 &middot; auth, matches (x2), stats &middot; агрегация на njs</p> -->
+            </div>
+            <button id="slowBtn" class="btn btn-slow" type="button" onclick="toggleSlow()">
+                Задержка stats: ВЫКЛ
+            </button>
+        </header>
+
+        <section class="bar">
+            <label class="field">
+                <span>X-API-Key</span>
+                <input id="apiKey" value="fan-key" autocomplete="off" />
+            </label>
+            <label class="field">
+                <span>X-Request-ID (пусто = авто)</span>
+                <input id="reqId" placeholder="например, demo-42" autocomplete="off" />
+            </label>
+            <label class="field field-sm">
+                <span>ID матча (1–3)</span>
+                <input id="matchId" value="1" autocomplete="off" />
+            </label>
+        </section>
+
+        <section class="grid">
+            <button class="btn-card is-accent" type="button" onclick="callApi('/api/matches', false)">
+                <span class="num">01</span>
+                <strong>Без API-ключа (401)</strong>
+                <small>Offloading: auth_request</small>
+            </button>
+
+            <button class="btn-card" type="button" onclick="callApi('/api/matches', true)">
+                <span class="num">02</span>
+                <strong>Список матчей (200)</strong>
+                <small>Routing + проверка ключа</small>
+            </button>
+
+            <button class="btn-card" type="button" onclick="demoBalance()">
+                <span class="num">03</span>
+                <strong>Балансировка (6 запросов)</strong>
+                <small>round-robin: matches-1 / matches-2</small>
+            </button>
+
+            <button class="btn-card is-accent" type="button" onclick="demoRateLimit()">
+                <span class="num">04</span>
+                <strong>Rate Limit (8 залпом)</strong>
+                <small>limit_req_zone &rarr; 429</small>
+            </button>
+
+            <button class="btn-card" type="button" onclick="callApi('/api/table', true)">
+                <span class="num">05</span>
+                <strong>Таблица (кэш 15 сек)</strong>
+                <small>proxy_cache: MISS &rarr; HIT</small>
+            </button>
+
+            <button class="btn-card" type="button" onclick="callApi('/api/stats/' + getMatchId(), true)">
+                <span class="num">06</span>
+                <strong>Статистика напрямую</strong>
+                <small>При задержке 3с &rarr; 504 Timeout</small>
+            </button>
+
+            <button class="btn-card is-primary" type="button"
+                onclick="callApi('/api/match-center/' + getMatchId(), true)">
+                <span class="num">07</span>
+                <strong>Агрегация (Nginx njs)</strong>
+                <small>Матч + статистика / partial при сбое</small>
+            </button>
+        </section>
+
+        <section class="panel">
+            <div class="meta" id="meta">Нажми любую кнопку сценария выше</div>
+            <pre id="out">{}</pre>
+            <div class="trace-bar" id="traceBar" hidden>
+                <code id="traceCmd"></code>
+                <button id="copyBtn" class="btn" type="button" onclick="copyTrace()">Копировать</button>
+            </div>
+        </section>
+    </div>
+</body>
+
+</html>

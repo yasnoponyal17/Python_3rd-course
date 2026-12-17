@@ -1,0 +1,42 @@
+services:
+  auth:
+    build:
+      context: .
+      args:
+        SERVICE: auth
+
+  matches-1:
+    build:
+      context: .
+      args:
+        SERVICE: matches
+    environment:
+      INSTANCE_NAME: matches-1
+
+  matches-2:
+    build:
+      context: .
+      args:
+        SERVICE: matches
+    environment:
+      INSTANCE_NAME: matches-2
+
+  stats:
+    build:
+      context: .
+      args:
+        SERVICE: stats
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/njs:/etc/nginx/njs:ro
+      - ./gateway/html:/usr/share/nginx/html:ro
+    depends_on:
+      - auth
+      - matches-1
+      - matches-2
+      - stats
